@@ -1,0 +1,11 @@
+# --- Backend (FastAPI + async PostgreSQL) ---
+fastapi
+uvicorn[standard]
+sqlalchemy>=2.0
+asyncpg
+python-dotenv
+pydantic[email]>=2
+
+# --- Frontend (Streamlit UI) ---
+streamlit
+requests
