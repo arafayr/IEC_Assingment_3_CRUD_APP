@@ -10,7 +10,7 @@ when the data is invalid.
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 # ----------------------------- Event schemas ------------------------------ #
@@ -54,4 +54,45 @@ class EventResponse(EventBase):
     id: int
 
     # Allow building this schema directly from a SQLAlchemy model object.
+    model_config = ConfigDict(from_attributes=True)
+
+
+# -------------------------- Registration schemas -------------------------- #
+
+
+class RegistrationCreate(BaseModel):
+    """Schema for registering an attendee (POST /events/{id}/registrations)."""
+
+    attendee_name: str = Field(..., min_length=1, max_length=200, examples=["Ali Khan"])
+    # EmailStr makes Pydantic validate the email format for us.
+    attendee_email: EmailStr = Field(..., examples=["ali@acme.com"])
+
+    @field_validator("attendee_name")
+    @classmethod
+    def name_not_blank(cls, value: str) -> str:
+        """Reject a name that is only whitespace."""
+        if not value.strip():
+            raise ValueError("Attendee name cannot be empty")
+        return value.strip()
+
+    @field_validator("attendee_email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        """
+        Store emails in a canonical form (trimmed + lowercase).
+
+        This makes the "no duplicate registration" check reliable, so that
+        'Ali@acme.com' and 'ali@acme.com' count as the same attendee.
+        """
+        return str(value).strip().lower()
+
+
+class RegistrationResponse(BaseModel):
+    """Schema for returning a registration to the client."""
+
+    id: int
+    event_id: int
+    attendee_name: str
+    attendee_email: EmailStr
+
     model_config = ConfigDict(from_attributes=True)

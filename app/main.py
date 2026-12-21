@@ -119,3 +119,55 @@ async def delete_event(
 ) -> None:
     """Delete an event (returns 204 No Content), or 404 if it does not exist."""
     await services.delete_event(session, event_id)
+
+
+# ========================== Registration routes ========================== #
+
+
+@app.post(
+    "/events/{event_id}/registrations",
+    response_model=schemas.RegistrationResponse,
+    status_code=status.HTTP_201_CREATED,
+    tags=["Registrations"],
+    summary="Register an attendee for an event",
+)
+async def register(
+    event_id: int,
+    data: schemas.RegistrationCreate,
+    session: AsyncSession = Depends(get_session),
+) -> schemas.RegistrationResponse:
+    """
+    Register an attendee for an event.
+
+    Returns 404 if the event is missing, or 409 if the attendee already
+    registered or the event is full.
+    """
+    return await services.register_for_event(session, event_id, data)
+
+
+@app.get(
+    "/events/{event_id}/registrations",
+    response_model=list[schemas.RegistrationResponse],
+    tags=["Registrations"],
+    summary="List all registrations for an event",
+)
+async def list_registrations(
+    event_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> list[schemas.RegistrationResponse]:
+    """Return every registration for a given event (404 if event missing)."""
+    return await services.get_registrations(session, event_id)
+
+
+@app.delete(
+    "/registrations/{registration_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    tags=["Registrations"],
+    summary="Cancel a registration",
+)
+async def cancel_registration(
+    registration_id: int,
+    session: AsyncSession = Depends(get_session),
+) -> None:
+    """Cancel (delete) a registration; returns 204, or 404 if it is missing."""
+    await services.cancel_registration(session, registration_id)
